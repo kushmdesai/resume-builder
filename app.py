@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, render_template, request, jsonify
 from flask_cors import CORS
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -27,8 +27,10 @@ def create_resume():
     )
     session.add(new_resume)
     session.commit()
+
+    resume_id = new_resume.id
     session.close()
-    return jsonify({'message': 'Resume created'}), 201
+    return jsonify({'message': 'Resume created', 'id': resume_id}), 201
 
 @app.route('/resumes', methods=['GET'])
 def get_resumes():
@@ -68,5 +70,34 @@ def get_resume(resume_id):
     session.close()
     return jsonify(result)
 
+@app.route('/resumes/<int:resume_id>/template', methods=['GET'])
+def get_resume_template(resume_id):
+    session = Session()
+    resume = session.query(Resume).get(resume_id)
+
+    if resume is None:
+        return jsonify({'message': 'Resume not found'}), 404
+    
+    print(f"--- Debugging: Template for Resume ID: {resume_id} ---")
+    print(f"Raw Experience from DB: {resume.experience}")
+    print(f"Raw Education from DB: {resume.education}")
+    print(f"Raw Skills from DB: {resume.skills}")
+
+    experience_data = json.loads(resume.experience)
+    education_data = json.loads(resume.education)
+    skills_data = json.loads(resume.skills)
+    
+    print(f"Parsed Experience: {experience_data}")
+    print(f"Parsed Education: {education_data}")
+    print(f"Parsed Skills: {skills_data}")
+    #  --- DEBUG PRINTS END HERE ---
+
+    return render_template(
+        'resume_template.html', 
+        resume=resume,
+        experience_data=experience_data, 
+        education_data=education_data, 
+        skills_data=skills_data
+    )
 if __name__ == '__main__':
     app.run(debug=True)
